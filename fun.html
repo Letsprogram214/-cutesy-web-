@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>For You 🌌</title>
+<style>
+:root {
+  --primary-color: #ffeb3b;   /* yellow */
+  --secondary-color: #3f51b5; /* blue */
+  --accent-color: #9c27b0;    /* purple */
+  --bg-gradient: linear-gradient(120deg, var(--accent-color), var(--secondary-color), #0d0d1a, var(--primary-color));
+  --note-bg: rgba(255,255,255,0.08);
+  --hidden-bg: rgba(255,255,255,0.1);
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  font-family: "Poppins", sans-serif;
+  color: #f1f1f1;
+  text-align: center;
+  overflow: hidden;
+  background: var(--bg-gradient);
+  background-size: 600% 600%;
+  animation: gradientShift 20s ease infinite;
+  cursor: pointer;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+h1 { font-size: 2rem; margin-bottom: 1rem; }
+
+.note {
+  background: linear-gradient(135deg, rgba(255,235,59,0.2), rgba(156,39,176,0.2));
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  margin: 1rem 0;
+  max-width: 80%;
+  transition: all 0.6s ease;
+  opacity: 0;
+  transform: translateY(20px);
+  will-change: transform, opacity;
+}
+.note.show { opacity: 1; transform: translateY(0); }
+
+.note.last-note {
+  box-shadow: 0 0 20px #ffeb3b, 0 0 30px #9c27b0, 0 0 40px #3f51b5;
+  background: linear-gradient(135deg, rgba(255,235,59,0.4), rgba(156,39,176,0.4), rgba(63,81,181,0.3));
+  animation: pop 0.6s ease forwards;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+button {
+  background: var(--primary-color);
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: 20px;
+  color: #111;
+  font-size: 0.95rem;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: background 0.3s, transform 0.2s;
+}
+button:hover { background: var(--accent-color); color:#fff; transform: scale(1.05); }
+
+.music-note {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  font-size: 1.5rem;
+  animation: float 3s infinite ease-in-out;
+  cursor: pointer;
+}
+
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0); }
+}
+
+canvas { position: absolute; top:0; left:0; width:100%; height:100%; z-index:-1; }
+
+.floating-icon {
+  position: absolute;
+  font-size: 1.5rem;
+  opacity: 0.6;
+  animation: drift 10s linear forwards;
+  filter: drop-shadow(0 0 6px rgba(255,255,255,0.5));
+  will-change: transform, opacity;
+}
+@keyframes drift {
+  from { transform: translateY(100vh) rotate(0deg); opacity:0.6; }
+  to { transform: translateY(-120vh) rotate(360deg); opacity:0; }
+}
+
+.hidden-message {
+  position: fixed;
+  bottom: 80px;
+  background: var(--hidden-bg);
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  opacity:0;
+  transform: scale(0.8);
+  transition: all 0.5s ease;
+  will-change: transform, opacity;
+}
+.hidden-message.show { opacity:1; transform: scale(1); }
+
+.sparkle {
+  position: absolute;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<h1>Just a Little Something ✨</h1>
+<div class="note show" id="note"></div>
+<button onclick="showNote()" aria-label="Next Note">Next Note</button>
+
+<div class="music-note" onclick="toggleMusic()" aria-label="Toggle Music">🎵</div>
+
+<audio id="music" src="Coldplay - Yellow (Official Video).mp3" loop></audio>
+
+<div class="hidden-message" id="hiddenMsg">💌 For you: You're more special than you know 🌙</div>
+
+<script>
+// --- Notes ---
+const notes = [
+  "Hi Diana 🙂",                                 // personal greeting
+  "Made this while thinking about you 💭",          
+  "Just wanted to try something different 🌙",     
+  "It’s simple, but so are the best things ⭐",    
+  "Across the distance, this is my way of saying hi 🌍", 
+  "A quiet space, but it carries a thought of you 🌌",    
+  "Not fancy, but it’s real🎧",                  
+  "Here’s something I made, without overthinking 📝", 
+
+  // Subtle, thoughtful, personal
+  "I don’t usually do this, but I wanted to try 💫",
+  "Not flashy, just something I put together 🌌",
+  "A small gesture, nothing more, nothing less ⭐",
+  "Thought carefully while making this for you 💌",
+  "Just something simple, for you to see 💭",
+  "Something simple from me, hoping it speaks to you 🌟",
+
+  // Personalized closing note
+  "Thanks for taking a moment to see this 🌙 I hope you have a good day ✨"
+];
+
+
+let noteIndex = 0;
+const noteEl = document.getElementById("note");
+noteEl.innerText = notes[0];
+
+function showNote() {
+  noteIndex++;
+  if(noteIndex >= notes.length) noteIndex = notes.length - 1;
+
+  noteEl.classList.remove("show", "last-note");
+  setTimeout(()=>{
+    noteEl.innerText = notes[noteIndex];
+    noteEl.classList.add("show");
+
+    if(noteIndex === notes.length - 1){
+      noteEl.classList.add("last-note");
+    }
+
+    // Tiny sparkles around button
+    const btn = document.querySelector("button");
+    const rect = btn.getBoundingClientRect();
+    createButtonSparkles(rect.left + rect.width/2, rect.top + rect.height/2);
+  },400);
+
+  playMusic();
+}
+window.addEventListener("keydown", e => { if(e.key==="ArrowRight") showNote(); });
+
+// --- Music ---
+const music = document.getElementById("music");
+function playMusic(){ music.play().then(()=>{if(music.currentTime<150) music.currentTime=150;}).catch(()=>{}); }
+function toggleMusic(){ if(music.paused) playMusic(); else music.pause(); }
+
+// --- Starry background ---
+const canvas = document.getElementById("stars");
+const ctx = canvas.getContext("2d");
+let stars = [];
+const colors = ["#ffeb3b","#3f51b5","#9c27b0"];
+let mouse = {x:0, y:0};
+function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+window.addEventListener("resize", resize);
+resize();
+for(let i=0;i<120;i++){
+  stars.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, r:Math.random()*2, d:Math.random()+0.2, color: colors[Math.floor(Math.random()*colors.length)]});
+}
+window.addEventListener("mousemove", e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+
+function drawStars(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.shadowBlur=5;
+  for(let s of stars){
+    ctx.beginPath();
+    ctx.fillStyle=s.color;
+    ctx.shadowColor=s.color;
+    let parallaxX=(mouse.x-canvas.width/2)*0.002*s.r;
+    let parallaxY=(mouse.y-canvas.height/2)*0.002*s.r;
+    ctx.arc(s.x+parallaxX,s.y+parallaxY,s.r,0,Math.PI*2);
+    ctx.fill();
+  }
+  updateStars();
+}
+function updateStars(){
+  for(let s of stars){
+    s.y += s.d;
+    if(s.y>canvas.height){
+      s.y=0; s.x=Math.random()*canvas.width;
+      s.color=colors[Math.floor(Math.random()*colors.length)];
+    }
+  }
+}
+function animateStars(){ drawStars(); requestAnimationFrame(animateStars); }
+animateStars();
+
+// --- Floating icons + hidden notes ---
+const icons = ["🌙","⭐","💌","🎵","✨"];
+function spawnIcon(){
+  const icon=document.createElement("div");
+  icon.className="floating-icon";
+  icon.textContent=icons[Math.floor(Math.random()*icons.length)];
+  icon.style.left=Math.random()*90+"%";
+  icon.style.fontSize=(Math.random()*20+14)+"px";
+  icon.style.transform=`rotate(${Math.random()*360}deg)`;
+  icon.style.color=colors[Math.floor(Math.random()*colors.length)];
+  document.body.appendChild(icon);
+  if(icon.textContent==="💌" || icon.textContent==="♊" || icon.textContent==="♍"){
+    icon.addEventListener("click", ()=>{
+      const msg = document.getElementById("hiddenMsg");
+      msg.innerText = "💌 Secret for you: Your energy inspires me 🌟";
+      msg.classList.add("show");
+      setTimeout(()=>msg.classList.remove("show"),4000);
+    });
+  }
+  setTimeout(()=>icon.remove(),10000);
+}
+setInterval(spawnIcon,3000);
+
+// --- Sparkle effects ---
+function createSparkles(x,y){
+  for(let i=0;i<12;i++){
+    const sparkle = document.createElement("div");
+    sparkle.className = "sparkle";
+    sparkle.style.left = x+"px";
+    sparkle.style.top = y+"px";
+    sparkle.style.background = colors[Math.floor(Math.random()*colors.length)];
+    document.body.appendChild(sparkle);
+    let angle = Math.random()*2*Math.PI;
+    let speed = Math.random()*3+1;
+    let dx = Math.cos(angle)*speed;
+    let dy = Math.sin(angle)*speed;
+    let opacity = 1;
+    let decay = 0.02+Math.random()*0.02;
+    const animate = ()=>{
+      opacity -= decay;
+      if(opacity<=0){ sparkle.remove(); return; }
+      sparkle.style.left = parseFloat(sparkle.style.left)+dx+"px";
+      sparkle.style.top = parseFloat(sparkle.style.top)+dy+"px";
+      sparkle.style.opacity = opacity;
+      requestAnimationFrame(animate);
+    };
+    animate();
+  }
+}
+
+// Tiny sparkles for button
+function createButtonSparkles(x, y){
+  for(let i=0;i<8;i++){
+    const sparkle = document.createElement("div");
+    sparkle.className = "sparkle";
+    sparkle.style.left = x + (Math.random()*30-15) + "px";
+    sparkle.style.top = y + (Math.random()*30-15) + "px";
+    sparkle.style.background = colors[Math.floor(Math.random()*colors.length)];
+    sparkle.style.width = sparkle.style.height = (Math.random()*4+4) + "px";
+    document.body.appendChild(sparkle);
+    let angle = Math.random()*2*Math.PI;
+    let speed = Math.random()*2+1;
+    let dx = Math.cos(angle)*speed;
+    let dy = Math.sin(angle)*speed;
+    let opacity = 1;
+    let decay = 0.03+Math.random()*0.02;
+    const animate = ()=>{
+      opacity -= decay;
+      if(opacity<=0){ sparkle.remove(); return; }
+      sparkle.style.left = parseFloat(sparkle.style.left)+dx+"px";
+      sparkle.style.top = parseFloat(sparkle.style.top)+dy+"px";
+      sparkle.style.opacity = opacity;
+      requestAnimationFrame(animate);
+    };
+    animate();
+  }
+}
+
+document.body.addEventListener("click", e=>{ createSparkles(e.clientX,e.clientY); });
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden) cancelAnimationFrame(animateStars);
+  else animateStars();
+});
+</script>
+</body>
+</html>
